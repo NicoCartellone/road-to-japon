@@ -18,7 +18,7 @@ export default defineConfig({
         name: 'Road to Japón',
         short_name: 'Japón',
         description: 'Cuenta regresiva al viaje a Japón',
-        theme_color: '#0b1020',
+        theme_color: '#151f3f',
         background_color: '#0b1020',
         display: 'standalone',
         orientation: 'portrait',
