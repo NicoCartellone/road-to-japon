@@ -4,21 +4,13 @@ import type { FirebaseError } from 'firebase/app'
 import { db } from '../lib/firebase'
 import { ensureAnonymousAuth } from '../lib/auth'
 import ConfirmDialog from '../shared/ui/ConfirmDialog'
+import BottomSheet from '../shared/ui/BottomSheet'
+import GastoForm from '../features/gastos/GastoForm'
+import type { GastoFormValues } from '../features/gastos/GastoForm'
+import { CURRENCIES } from '../features/gastos/types'
+import type { Currency, Gasto, Persona, Phase } from '../features/gastos/types'
 
-type Persona = { id: string; name: string }
-type Currency = 'JPY' | 'ARS' | 'USD'
-type Phase = 'pre' | 'viaje'
-type Gasto = {
-  id: string; desc: string; amount: number; paidBy: string
-  date: number; splitWith: string[]; currency: Currency; phase: Phase
-}
 type Transfer = { fromId: string; toId: string; amount: number }
-
-const CURRENCIES: Record<Currency, { symbol: string; label: string }> = {
-  JPY: { symbol: '¥', label: 'JPY' },
-  ARS: { symbol: '$', label: 'ARS' },
-  USD: { symbol: 'US$', label: 'USD' },
-}
 
 const DEFAULT_PERSONAS: Persona[] = [
   { id: 'p1', name: 'Gaby' },
@@ -27,7 +19,6 @@ const DEFAULT_PERSONAS: Persona[] = [
   { id: 'p4', name: 'Nico' },
 ]
 
-const ALL_IDS = DEFAULT_PERSONAS.map((p) => p.id)
 const DOC_REF = doc(db, 'gastos', 'state')
 
 function calcBalances(personas: Persona[], gastos: Gasto[]): Record<string, number> {
@@ -78,12 +69,9 @@ export default function GastosPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Phase>('viaje')
-  const [desc, setDesc] = useState('')
-  const [amount, setAmount] = useState('')
-  const [paidBy, setPaidBy] = useState('p1')
-  const [currency, setCurrency] = useState<Currency>('JPY')
-  const [splitWith, setSplitWith] = useState<string[]>(ALL_IDS)
   const [confirmPending, setConfirmPending] = useState<{ action: () => void } | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [editing, setEditing] = useState<Gasto | null>(null)
 
   useEffect(() => {
     let unsub: null | (() => void) = null
@@ -125,17 +113,46 @@ export default function GastosPage() {
     }
   }
 
-  async function addGasto() {
-    const amt = parseFloat(amount)
-    if (!desc.trim() || isNaN(amt) || amt <= 0 || splitWith.length === 0) return
-    const next: Gasto[] = [
-      { id: `g_${Date.now()}`, desc: desc.trim(), amount: amt, paidBy, date: Date.now(), splitWith: [...splitWith], currency, phase: tab },
-      ...gastos,
-    ]
+  function openCreate() {
+    setEditing(null)
+    setSheetOpen(true)
+  }
+
+  function openEdit(g: Gasto) {
+    setEditing(g)
+    setSheetOpen(true)
+  }
+
+  function closeSheet() {
+    setSheetOpen(false)
+    setEditing(null)
+  }
+
+  async function handleSubmit(v: GastoFormValues) {
+    let next: Gasto[]
+    if (editing) {
+      next = gastos.map((g) =>
+        g.id === editing.id
+          ? { ...g, desc: v.desc, amount: v.amount, paidBy: v.paidBy, currency: v.currency, splitWith: v.splitWith }
+          : g
+      )
+    } else {
+      next = [
+        {
+          id: `g_${Date.now()}`,
+          desc: v.desc,
+          amount: v.amount,
+          paidBy: v.paidBy,
+          date: Date.now(),
+          splitWith: v.splitWith,
+          currency: v.currency,
+          phase: tab,
+        },
+        ...gastos,
+      ]
+    }
     setGastos(next)
-    setDesc('')
-    setAmount('')
-    setSplitWith(ALL_IDS)
+    closeSheet()
     await persist(personas, next)
   }
 
@@ -143,10 +160,6 @@ export default function GastosPage() {
     const next = gastos.filter((g) => g.id !== id)
     setGastos(next)
     await persist(personas, next)
-  }
-
-  function toggleSplit(id: string) {
-    setSplitWith((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])
   }
 
   const personaById = Object.fromEntries(personas.map((p) => [p.id, p.name]))
@@ -173,83 +186,6 @@ export default function GastosPage() {
           En Japón
         </button>
       </div>
-
-      {/* Agregar gasto */}
-      <form className="card" onSubmit={(e) => { e.preventDefault(); addGasto() }}>
-        <p className="gasto-label">Agregar gasto</p>
-        <input
-          className="gasto-input"
-          placeholder="Descripción (ej: Almuerzo ramen)"
-          value={desc}
-          onChange={(e) => setDesc(e.target.value)}
-          maxLength={60}
-        />
-        <div className="gasto-currency-row">
-          {(Object.keys(CURRENCIES) as Currency[]).map((c) => (
-            <button
-              key={c}
-              type="button"
-              className={`gasto-currency-btn${currency === c ? ' gasto-currency-btn--on' : ''}`}
-              onClick={() => setCurrency(c)}
-            >
-              {CURRENCIES[c].symbol} {c}
-            </button>
-          ))}
-        </div>
-        <div className="gasto-row" style={{ marginBottom: 12 }}>
-          <input
-            className="gasto-input gasto-input--amount"
-            placeholder="Monto"
-            type="number"
-            inputMode="decimal"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            min="0"
-            style={{ marginBottom: 0 }}
-          />
-          <select
-            className="gasto-select"
-            value={paidBy}
-            onChange={(e) => setPaidBy(e.target.value)}
-          >
-            {personas.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
-          </select>
-        </div>
-
-        <p className="gasto-label" style={{ marginBottom: 8 }}>Dividir entre</p>
-        <div className="gasto-split-grid">
-          {personas.map((p) => {
-            const on = splitWith.includes(p.id)
-            return (
-              <button
-                key={p.id}
-                type="button"
-                className={`gasto-split-chip${on ? ' gasto-split-chip--on' : ''}`}
-                onClick={() => toggleSplit(p.id)}
-              >
-                <span className="gasto-split-dot">
-                  {on && (
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path fill="currentColor" d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17Z" />
-                    </svg>
-                  )}
-                </span>
-                {p.name}
-              </button>
-            )
-          })}
-        </div>
-
-        <button
-          className="gasto-add-btn-full"
-          type="submit"
-          disabled={!desc.trim() || !amount || parseFloat(amount) <= 0 || splitWith.length === 0}
-        >
-          Agregar
-        </button>
-      </form>
 
       {/* Balance por moneda */}
       {!loading && tabGastos.length > 0 && usedCurrencies.map((curr) => {
@@ -321,6 +257,14 @@ export default function GastosPage() {
                   </div>
                   <div className="gasto-item-right">
                     <span className="gasto-item-amount">{fmt(g.amount, curr)}</span>
+                    <button className="gasto-item-edit" onClick={() => openEdit(g)} aria-label="Editar gasto">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          fill="currentColor"
+                          d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"
+                        />
+                      </svg>
+                    </button>
                     <button className="gasto-item-del" onClick={() => setConfirmPending({ action: () => deleteGasto(g.id) })} aria-label="Eliminar">
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path fill="currentColor" d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z" />
@@ -337,6 +281,37 @@ export default function GastosPage() {
           Todavía no hay gastos {tab === 'pre' ? 'pre-viaje' : 'en Japón'}.
         </p>
       )}
+
+      <button className="fab" type="button" onClick={openCreate} aria-label="Agregar gasto">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z" />
+        </svg>
+      </button>
+
+      <BottomSheet
+        open={sheetOpen}
+        title={editing ? 'Editar gasto' : 'Agregar gasto'}
+        onClose={closeSheet}
+      >
+        <GastoForm
+          key={editing?.id ?? 'new'}
+          personas={personas}
+          initial={
+            editing
+              ? {
+                  desc: editing.desc,
+                  amount: editing.amount,
+                  paidBy: editing.paidBy,
+                  currency: editing.currency ?? 'JPY',
+                  splitWith: editing.splitWith?.length ? editing.splitWith : personas.map((p) => p.id),
+                }
+              : undefined
+          }
+          submitLabel={editing ? 'Guardar cambios' : 'Agregar'}
+          onSubmit={handleSubmit}
+          onCancel={closeSheet}
+        />
+      </BottomSheet>
 
       {confirmPending && (
         <ConfirmDialog

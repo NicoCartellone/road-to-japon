@@ -5,6 +5,7 @@ import ConverterPage from './pages/ConverterPage'
 import GastosPage from './pages/GastosPage'
 import HomePage from './pages/HomePage'
 import ItineraryPage from './pages/ItineraryPage'
+import DayDetailPage from './pages/DayDetailPage'
 import NotasPage from './pages/NotasPage'
 import PhrasesPage from './pages/PhrasesPage'
 import BottomNav from './shared/ui/BottomNav'
@@ -125,8 +126,9 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage remaining={remaining} />} />
           <Route path="/checklist" element={<ChecklistPage />} />
-          <Route path="/itinerario" element={<ItineraryPage />} />
-          <Route path="/conversor" element={<ConverterPage />} />
+        <Route path="/itinerario" element={<ItineraryPage />} />
+        <Route path="/itinerario/:dayId" element={<DayDetailPage />} />
+        <Route path="/conversor" element={<ConverterPage />} />
           <Route path="/frases" element={<PhrasesPage />} />
           <Route path="/notas" element={<NotasPage />} />
           <Route path="/gastos" element={<GastosPage />} />
