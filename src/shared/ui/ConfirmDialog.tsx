@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom'
+
 interface Props {
   message?: string
   onConfirm: () => void
@@ -5,7 +7,7 @@ interface Props {
 }
 
 export default function ConfirmDialog({ message = '¿Eliminar este ítem?', onConfirm, onCancel }: Props) {
-  return (
+  return createPortal(
     <div className="confirm-overlay" onClick={onCancel}>
       <div className="confirm-dialog card" onClick={(e) => e.stopPropagation()}>
         <p className="confirm-msg">{message}</p>
@@ -14,6 +16,7 @@ export default function ConfirmDialog({ message = '¿Eliminar este ítem?', onCo
           <button className="confirm-ok" onClick={onConfirm}>Eliminar</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

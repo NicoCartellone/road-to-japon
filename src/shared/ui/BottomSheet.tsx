@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 
 interface Props {
   open: boolean
@@ -26,7 +27,7 @@ export default function BottomSheet({ open, title, onClose, children }: Props) {
 
   if (!open) return null
 
-  return (
+  return createPortal(
     <div className="sheet-overlay" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-header">
@@ -42,6 +43,7 @@ export default function BottomSheet({ open, title, onClose, children }: Props) {
         </div>
         <div className="sheet-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

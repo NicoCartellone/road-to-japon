@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { doc, onSnapshot, setDoc } from 'firebase/firestore'
 import type { FirebaseError } from 'firebase/app'
 import { db } from '../lib/firebase'
@@ -282,11 +283,14 @@ export default function GastosPage() {
         </p>
       )}
 
-      <button className="fab" type="button" onClick={openCreate} aria-label="Agregar gasto">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z" />
-        </svg>
-      </button>
+      {createPortal(
+        <button className="fab" type="button" onClick={openCreate} aria-label="Agregar gasto">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z" />
+          </svg>
+        </button>,
+        document.body
+      )}
 
       <BottomSheet
         open={sheetOpen}
