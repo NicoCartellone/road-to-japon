@@ -29,19 +29,12 @@ body {
 
 html {
   /*
-    iOS standalone (black-translucent): el contenido se dibuja bajo la status bar.
-    Horneamos un oscurecimiento OPACO y continuo en el fondo que arranca en
-    #0b1020 (= theme-color) y se funde suave hacia los brillos. Va detrás del
-    contenido, así que no ensucia el header, y el borde superior coincide con
-    la status bar → sin corte ni banda.
+    iOS standalone (black-translucent): la status bar MUESTRA este mismo fondo.
+    Lo dejamos continuo hasta arriba (sin scrim ni oscurecimiento) para que la
+    status bar se vea exactamente igual que el contenido → sin banda ni corte,
+    y sin que quede "apagada".
   */
-  background: linear-gradient(
-      180deg,
-      #0b1020 0,
-      #0b1020 calc(env(safe-area-inset-top, 0px) + 16px),
-      rgba(11, 16, 32, 0) calc(env(safe-area-inset-top, 0px) + 130px)
-    ),
-    radial-gradient(1200px 800px at 20% 10%, #1d2a57 0%, transparent 60%),
+  background: radial-gradient(1200px 800px at 20% 10%, #1d2a57 0%, transparent 60%),
     radial-gradient(900px 700px at 80% 20%, #3b155a 0%, transparent 55%),
     linear-gradient(180deg, var(--bg0), var(--bg1));
   background-color: var(--bg0);
@@ -1362,7 +1355,7 @@ h1 {
 
 .sheet-overlay {
   position: fixed;
-  inset: 0;
+  inset: env(safe-area-inset-top, 0px) 0 0 0;
   background: rgba(0 0 0 / 0.6);
   z-index: 200;
   display: flex;
@@ -1618,7 +1611,7 @@ h1 {
 /* ── Confirm dialog ─────────────────────────────────── */
 .confirm-overlay {
   position: fixed;
-  inset: 0;
+  inset: env(safe-area-inset-top, 0px) 0 0 0;
   background: rgba(0 0 0 / 0.65);
   z-index: 200;
   display: grid;
